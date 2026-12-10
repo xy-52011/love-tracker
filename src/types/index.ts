@@ -105,3 +105,23 @@ export interface Comment {
   content: string
   created_at: string
 }
+
+/** 自定义倒计时事件（countdowns 表） */
+export interface Countdown {
+  id: string
+  couple_id: string
+  created_by: string
+  title: string
+  target_date: string  // YYYY-MM-DD
+  emoji: string
+  is_recurring: boolean
+  created_at: string
+}
+
+/** TA 的位置信息 */
+export interface PartnerLocation {
+  city: string | null
+  lat: number | null
+  lng: number | null
+  updated_at: string | null
+}

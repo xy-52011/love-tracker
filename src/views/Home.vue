@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { Heart, Calendar, Settings, PenLine, Clock, LogOut, X, Megaphone, MessageCircle } from 'lucide-vue-next'
+import { Heart, Calendar, Settings, PenLine, Clock, LogOut, X, Megaphone, MessageCircle, Timer, MapPin, Plus, Trash2 } from 'lucide-vue-next'
 import { DEFAULT_BACKGROUND } from '@/config/app'
 import { getAuthState, getPartnerProfile, refreshProfile, logout } from '@/services/auth'
 import { getMyCouple, updateCouple, subscribeToCouple } from '@/services/couple'
 import { getTimeline } from '@/services/diary'
-import type { Couple, Memory, Profile } from '@/types'
+import { getCountdowns, addCountdown, deleteCountdown, daysUntil, nextOccurrence } from '@/services/countdown'
+import { getCurrentCity, updateMyLocation, getPartnerLocation } from '@/services/location'
+import type { Couple, Memory, Profile, Countdown, PartnerLocation } from '@/types'
 
 const router = useRouter()
 
@@ -53,6 +55,8 @@ async function loadAll() {
   couple.value = await getMyCouple()
   partner.value = await getPartnerProfile()
   memories.value = (await getTimeline()).slice(0, 3)
+  await loadCountdowns()
+  await loadPartnerLocation()
 
   if (state.coupleId) {
     unsubscribeCouple = subscribeToCouple(state.coupleId, (updated) => {
@@ -86,6 +90,83 @@ async function saveDate() {
 async function handleLogout() {
   await logout()
   router.push('/')
+}
+
+// ===== 倒计时 =====
+const countdowns = ref<Countdown[]>([])
+const showAddCountdown = ref(false)
+const cdTitle = ref('')
+const cdDate = ref('')
+const cdEmoji = ref('💕')
+const cdRecurring = ref(false)
+const cdSubmitting = ref(false)
+
+const EMOJI_OPTIONS = ['💕', '🎂', '🎄', '🌸', '✈️', '💒', '🎓', '🎉', '🏖️', '🍜', '🎵', '⭐']
+
+async function loadCountdowns() {
+  countdowns.value = await getCountdowns()
+}
+
+async function submitCountdown() {
+  if (cdSubmitting.value) return
+  if (!cdTitle.value.trim() || !cdDate.value) return
+  cdSubmitting.value = true
+  try {
+    const cd = await addCountdown({
+      title: cdTitle.value.trim(),
+      target_date: cdDate.value,
+      emoji: cdEmoji.value,
+      is_recurring: cdRecurring.value,
+    })
+    countdowns.value.push(cd)
+    showAddCountdown.value = false
+    cdTitle.value = ''
+    cdDate.value = ''
+    cdEmoji.value = '💕'
+    cdRecurring.value = false
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : '添加失败'
+  } finally {
+    cdSubmitting.value = false
+  }
+}
+
+async function removeCountdown(id: string) {
+  if (!confirm('确定删除这个倒计时吗？')) return
+  try {
+    await deleteCountdown(id)
+    countdowns.value = countdowns.value.filter((c) => c.id !== id)
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : '删除失败'
+  }
+}
+
+function countdownDays(cd: Countdown): number {
+  return daysUntil(nextOccurrence(cd.target_date, cd.is_recurring))
+}
+
+// ===== 定位 =====
+const partnerLocation = ref<PartnerLocation | null>(null)
+const sharingLocation = ref(false)
+const myCity = ref('')
+
+async function loadPartnerLocation() {
+  partnerLocation.value = await getPartnerLocation()
+}
+
+async function shareMyLocation() {
+  if (sharingLocation.value) return
+  sharingLocation.value = true
+  error.value = ''
+  try {
+    const loc = await getCurrentCity()
+    await updateMyLocation(loc.city, loc.lat, loc.lng)
+    myCity.value = loc.city
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : '定位失败'
+  } finally {
+    sharingLocation.value = false
+  }
 }
 </script>
 
@@ -174,6 +255,93 @@ async function handleLogout() {
           <span class="font-medium" :style="{ color: 'var(--text-primary, #3D3A45)' }">聊天</span>
           <span class="text-xs text-text-secondary">和TA说说话</span>
         </div>
+      </div>
+
+      <!-- 倒计时 -->
+      <div class="card mb-6">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="font-medium flex items-center gap-2" :style="{ color: 'var(--text-primary, #3D3A45)' }">
+            <Timer class="w-4 h-4" style="color: var(--accent, #FF9FB5)" />
+            倒计时
+          </h3>
+          <button class="flex items-center gap-1 text-xs text-rose-deep hover:underline" @click="showAddCountdown = !showAddCountdown">
+            <Plus class="w-3.5 h-3.5" /> 添加
+          </button>
+        </div>
+
+        <!-- 添加表单 -->
+        <div v-if="showAddCountdown" class="mb-4 p-3 rounded-2xl bg-cream-dark/60 space-y-2">
+          <input v-model="cdTitle" type="text" placeholder="事件名称（如：100天纪念）" class="input-warm text-sm" />
+          <input v-model="cdDate" type="date" class="input-warm text-sm" />
+          <div class="flex flex-wrap gap-1.5">
+            <button v-for="e in EMOJI_OPTIONS" :key="e"
+                    class="w-8 h-8 rounded-full text-lg flex items-center justify-center transition-all"
+                    :class="cdEmoji === e ? 'bg-rose/50 scale-110' : 'bg-cream-dark'"
+                    @click="cdEmoji = e">{{ e }}</button>
+          </div>
+          <label class="flex items-center gap-2 text-xs text-text-secondary">
+            <input v-model="cdRecurring" type="checkbox" class="accent-rose-deep" />
+            每年重复（如生日）
+          </label>
+          <button class="btn-primary w-full text-sm py-2 disabled:opacity-50" :disabled="cdSubmitting" @click="submitCountdown">
+            {{ cdSubmitting ? '添加中...' : '添加倒计时' }}
+          </button>
+        </div>
+
+        <!-- 倒计时列表 -->
+        <div v-if="countdowns.length === 0 && !showAddCountdown" class="text-center text-text-secondary/60 py-6">
+          ⏳ 还没有倒计时，点击"添加"创建一个吧
+        </div>
+        <div v-else class="space-y-2">
+          <div v-for="cd in countdowns" :key="cd.id"
+               class="flex items-center gap-3 p-3 rounded-2xl bg-cream-dark/60">
+            <span class="text-2xl">{{ cd.emoji }}</span>
+            <div class="flex-1 min-w-0">
+              <p class="font-medium text-sm truncate" :style="{ color: 'var(--text-primary, #3D3A45)' }">{{ cd.title }}</p>
+              <p class="text-xs text-text-secondary">
+                {{ cd.is_recurring ? '每年重复' : cd.target_date }}
+              </p>
+            </div>
+            <div class="text-right">
+              <p class="text-lg font-bold" :style="{ color: countdownDays(cd) <= 7 ? 'var(--accent, #FF9FB5)' : 'var(--text-primary, #3D3A45)' }">
+                {{ countdownDays(cd) === 0 ? '🎉 今天!' : countdownDays(cd) > 0 ? countdownDays(cd) : Math.abs(countdownDays(cd)) }}
+              </p>
+              <p class="text-[10px] text-text-secondary">{{ countdownDays(cd) === 0 ? '' : countdownDays(cd) > 0 ? '天后' : '天前' }}</p>
+            </div>
+            <button class="text-text-secondary/40 hover:text-rose-deep p-1" @click="removeCountdown(cd.id)">
+              <Trash2 class="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 异地定位 -->
+      <div class="card mb-6">
+        <h3 class="font-medium mb-3 flex items-center gap-2" :style="{ color: 'var(--text-primary, #3D3A45)' }">
+          <MapPin class="w-4 h-4" style="color: var(--accent, #FF9FB5)" />
+          此刻的我们
+        </h3>
+        <div class="flex items-center gap-3">
+          <div class="flex-1 p-3 rounded-2xl bg-cream-dark/60 text-center">
+            <p class="text-xs text-text-secondary mb-1">我</p>
+            <p class="text-sm font-medium" :style="{ color: 'var(--text-primary, #3D3A45)' }">
+              {{ myCity || '未分享' }}
+            </p>
+          </div>
+          <Heart class="w-5 h-5 shrink-0" style="color: var(--accent, #FF9FB5); fill: var(--accent, #FF9FB5)" />
+          <div class="flex-1 p-3 rounded-2xl bg-cream-dark/60 text-center">
+            <p class="text-xs text-text-secondary mb-1">{{ partner?.nickname || 'TA' }}</p>
+            <p class="text-sm font-medium" :style="{ color: 'var(--text-primary, #3D3A45)' }">
+              {{ partnerLocation?.city || '未分享' }}
+            </p>
+          </div>
+        </div>
+        <button class="btn-primary w-full mt-3 text-sm py-2 flex items-center justify-center gap-2 disabled:opacity-50"
+                :disabled="sharingLocation" @click="shareMyLocation">
+          <MapPin class="w-4 h-4" />
+          {{ sharingLocation ? '定位中...' : '分享我的位置' }}
+        </button>
+        <p class="text-[10px] text-text-secondary/60 text-center mt-2">只显示城市名，不暴露精确位置</p>
       </div>
 
       <!-- 最近记录 -->
