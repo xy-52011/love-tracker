@@ -1,9 +1,24 @@
 <script setup lang="ts">
-// 根组件：只做路由出口 + 全局布局
+import { computed } from 'vue'
+import { useTheme } from '@/composables/useTheme'
+
+const { timeTheme, cssVars } = useTheme()
+
+const isNight = computed(() => timeTheme.value.key === 'night')
+
+const styleString = computed(() => {
+  return Object.entries(cssVars.value)
+    .map(([k, v]) => `${k}: ${v}`)
+    .join('; ')
+})
 </script>
 
 <template>
-  <div class="min-h-screen bg-cream">
+  <div
+    class="min-h-screen"
+    :class="{ 'is-night': isNight }"
+    :style="styleString"
+  >
     <RouterView />
   </div>
 </template>

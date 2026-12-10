@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import { Mail, Lock, ArrowRight } from 'lucide-vue-next'
+import { login, refreshProfile } from '@/services/auth'
+
+const router = useRouter()
+const route = useRoute()
 
 const email = ref('')
 const password = ref('')
@@ -8,21 +13,23 @@ const loading = ref(false)
 const error = ref('')
 
 async function handleLogin() {
+  if (loading.value) return
   error.value = ''
   loading.value = true
-  // TODO: 接入 Supabase Auth
-  // const { error: err } = await getSupabase().auth.signInWithPassword({
-  //   email: email.value,
-  //   password: password.value,
-  // })
-  // if (err) error.value = err.message
-  // else router.push('/home')
-  
-  // 临时占位
-  setTimeout(() => {
+  try {
+    await login(email.value.trim(), password.value)
+    const state = await refreshProfile()
+    const redirect = (route.query.redirect as string) || ''
+    if (state.isBound) {
+      router.push(redirect || '/home')
+    } else {
+      router.push('/bind')
+    }
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : '登录失败，请重试'
+  } finally {
     loading.value = false
-    alert('登录功能待接入 Supabase')
-  }, 500)
+  }
 }
 </script>
 
@@ -34,7 +41,7 @@ async function handleLogin() {
     </router-link>
 
     <!-- 标题 -->
-    <h2 class="text-2xl font-bold text-text-primary mb-2">欢迎回来 💖</h2>
+    <h2 class="text-2xl font-bold mb-2" :style="{ color: 'var(--text-primary, #3D3A45)' }">欢迎回来 💖</h2>
     <p class="text-text-secondary mb-8">输入账号继续记录你们的故事</p>
 
     <!-- 表单 -->
@@ -64,7 +71,7 @@ async function handleLogin() {
 
       <button type="submit" :disabled="loading" class="btn-primary w-full flex items-center justify-center gap-2 disabled:opacity-50">
         {{ loading ? '登录中...' : '登录' }}
-        <ArrowRight class="w-4 h-4" />
+        <ArrowRight class="w-4 h-4" v-if="!loading" />
       </button>
     </form>
 

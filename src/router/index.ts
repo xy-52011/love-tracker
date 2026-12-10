@@ -33,10 +33,12 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/Home.vue'),
     meta: { title: '双人世界', requiresAuth: true, requiresBind: true },
   },
-  // 后续迭代路由（预留）
-  // { path: '/timeline', name: 'Timeline', component: () => import('@/views/Timeline.vue') },
-  // { path: '/diary', name: 'Diary', component: () => import('@/views/Diary.vue') },
-  // { path: '/background', name: 'Background', component: () => import('@/views/Background.vue') },
+  {
+    path: '/diary',
+    name: 'Diary',
+    component: () => import('@/views/Diary.vue'),
+    meta: { title: '时间线', requiresAuth: true, requiresBind: true },
+  },
 ]
 
 const router = createRouter({

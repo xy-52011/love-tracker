@@ -139,3 +139,46 @@ export async function isSessionValid(): Promise<boolean> {
   const { data } = await supabase.auth.getSession()
   return Boolean(data.session)
 }
+
+/**
+ * 从云端重新拉取自己的 profile 并刷新本地缓存
+ * 用于：绑定成功后刷新、页面刷新后校准
+ */
+export async function refreshProfile(): Promise<AuthState> {
+  if (!isSupabaseReady()) return getAuthState()
+  const supabase = getSupabase()
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session?.user) {
+    localStorage.removeItem('love-tracker:profile')
+    return getAuthState()
+  }
+  await syncProfile(session.user.id)
+  return getAuthState()
+}
+
+/**
+ * 获取另一半的公开资料（昵称/头像）
+ */
+export async function getPartnerProfile(): Promise<Profile | null> {
+  if (!isSupabaseReady()) return null
+  const supabase = getSupabase()
+  const state = getAuthState()
+  if (!state.userId) return null
+
+  const { data: me, error } = await supabase
+    .from('profiles')
+    .select('partner_id')
+    .eq('id', state.userId)
+    .single()
+
+  if (error || !me?.partner_id) return null
+
+  const { data, error: err2 } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('id', me.partner_id)
+    .single()
+
+  if (err2) return null
+  return data
+}
