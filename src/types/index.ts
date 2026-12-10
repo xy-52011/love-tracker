@@ -79,3 +79,12 @@ export interface AdminStats {
   memories: number
   announcements: number
 }
+
+/** 聊天消息（messages 表） */
+export interface Message {
+  id: string
+  couple_id: string
+  sender_id: string
+  content: string
+  created_at: string
+}

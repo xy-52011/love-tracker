@@ -40,6 +40,12 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '时间线', requiresAuth: true, requiresBind: true },
   },
   {
+    path: '/chat',
+    name: 'Chat',
+    component: () => import('@/views/Chat.vue'),
+    meta: { title: '聊天', requiresAuth: true, requiresBind: true },
+  },
+  {
     path: '/admin',
     name: 'Admin',
     component: () => import('@/views/Admin.vue'),

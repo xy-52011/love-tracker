@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { Heart, Calendar, Settings, PenLine, Clock, LogOut, ImagePlus, X, Megaphone } from 'lucide-vue-next'
+import { Heart, Calendar, Settings, PenLine, Clock, LogOut, ImagePlus, X, Megaphone, MessageCircle } from 'lucide-vue-next'
 import { DEFAULT_BACKGROUND } from '@/config/app'
 import { getAuthState, getPartnerProfile, refreshProfile, logout } from '@/services/auth'
 import { getMyCouple, updateCouple, subscribeToCouple } from '@/services/couple'
@@ -206,6 +206,15 @@ async function handleLogout() {
           </div>
           <span class="font-medium" :style="{ color: 'var(--text-primary, #3D3A45)' }">写日记</span>
           <span class="text-xs text-text-secondary">记录小确幸</span>
+        </div>
+
+        <div class="card flex flex-col items-center py-6 cursor-pointer hover:-translate-y-1 transition-transform"
+             @click="router.push('/chat')">
+          <div class="w-12 h-12 rounded-full flex items-center justify-center mb-3" :style="{ background: 'var(--accent-soft, #FFD6E0)' }">
+            <MessageCircle class="w-6 h-6" :style="{ color: 'var(--accent, #FF9FB5)' }" />
+          </div>
+          <span class="font-medium" :style="{ color: 'var(--text-primary, #3D3A45)' }">聊天</span>
+          <span class="text-xs text-text-secondary">和TA说说话</span>
         </div>
       </div>
 
