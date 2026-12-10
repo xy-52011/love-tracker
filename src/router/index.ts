@@ -1,6 +1,6 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
-import { isSessionValid, getAuthState, refreshProfile } from '@/services/auth'
+import { isSessionValid, getAuthState } from '@/services/auth'
 
 const routes: RouteRecordRaw[] = [
   {
@@ -75,12 +75,8 @@ router.beforeEach(async (to, _from, next) => {
     return next()
   }
 
-  // 校验登录态（session 有效则自动恢复 profile 缓存）
-  let valid = await isSessionValid()
-  if (valid) {
-    await refreshProfile()  // 同步 profile 到 localStorage
-    valid = await isSessionValid()  // 二次确认
-  }
+  // 校验登录态（bootstrap 已恢复 session，这里只需确认）
+  const valid = await isSessionValid()
   if (!valid) {
     return next({ name: 'Login', query: { redirect: to.fullPath } })
   }

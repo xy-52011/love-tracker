@@ -62,6 +62,13 @@ export interface AuthState {
   isBound: boolean      // 是否已绑定情侣
 }
 
+/** Supabase session 存储格式 */
+export interface Session {
+  access_token: string
+  refresh_token: string
+  expires_at?: number
+}
+
 /** 全屏公告（announcements 表） */
 export interface Announcement {
   id: string

@@ -9,6 +9,101 @@
 import { getSupabase, isSupabaseReady } from '@/lib/supabase'
 import type { Profile, AuthState } from '@/types'
 
+// ===== 自定义 session 持久化（不依赖 Supabase 内部存储）=====
+const SESSION_KEY = 'love-tracker:session'
+
+function saveSession(session: { access_token: string; refresh_token: string; expires_at?: number }) {
+  try {
+    localStorage.setItem(SESSION_KEY, JSON.stringify(session))
+  } catch { /* storage full or disabled */ }
+}
+
+function loadSession(): { access_token: string; refresh_token: string; expires_at?: number } | null {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY)
+    return raw ? JSON.parse(raw) : null
+  } catch {
+    return null
+  }
+}
+
+function clearSession() {
+  try {
+    localStorage.removeItem(SESSION_KEY)
+    localStorage.removeItem('love-tracker:profile')
+  } catch { /* ignore */ }
+}
+
+/**
+ * 启动时恢复登录态：从 localStorage 读取保存的 token，调用 setSession 恢复
+ * 如果 Supabase 自己的 session 也还在，优先用 Supabase 的
+ */
+export async function restoreSession(): Promise<boolean> {
+  if (!isSupabaseReady()) return false
+  const supabase = getSupabase()
+
+  // 先检查 Supabase 自己的 session 是否还在
+  const { data: { session: sbSession } } = await supabase.auth.getSession()
+  if (sbSession?.user) {
+    // Supabase session 有效，同步到自定义存储
+    saveSession({
+      access_token: sbSession.access_token,
+      refresh_token: sbSession.refresh_token,
+      expires_at: sbSession.expires_at,
+    })
+    await syncProfile(sbSession.user.id)
+    return true
+  }
+
+  // Supabase session 没了，尝试从自定义存储恢复
+  const saved = loadSession()
+  if (!saved) return false
+
+  try {
+    const { data, error } = await supabase.auth.setSession({
+      access_token: saved.access_token,
+      refresh_token: saved.refresh_token,
+    })
+    if (error || !data.session?.user) {
+      clearSession()
+      return false
+    }
+    // 恢复成功，更新保存的 token（可能被刷新了）
+    saveSession({
+      access_token: data.session.access_token,
+      refresh_token: data.session.refresh_token,
+      expires_at: data.session.expires_at,
+    })
+    await syncProfile(data.session.user.id)
+    return true
+  } catch {
+    clearSession()
+    return false
+  }
+}
+
+/**
+ * 初始化认证监听：当 Supabase 自动刷新 token 时，同步更新自定义存储
+ * 应在 app 启动时调用一次
+ */
+export function initAuthListener(): void {
+  if (!isSupabaseReady()) return
+  const supabase = getSupabase()
+  supabase.auth.onAuthStateChange((_event, session) => {
+    if (session?.user) {
+      // token 刷新或登录成功，同步到自定义存储
+      saveSession({
+        access_token: session.access_token,
+        refresh_token: session.refresh_token,
+        expires_at: session.expires_at,
+      })
+    } else {
+      // 登出或 session 过期，清除自定义存储
+      clearSession()
+    }
+  })
+}
+
 /**
  * 用户注册（邮箱 + 密码 + 昵称）
  * Supabase 配置缺失时抛错
@@ -28,7 +123,12 @@ export async function register(email: string, password: string, nickname: string
   if (error) throw new Error(`注册失败：${error.message}`)
   
   // 注册成功后，自动从 profiles 表读取完整档案
-  if (data.user) {
+  if (data.session && data.user) {
+    saveSession({
+      access_token: data.session.access_token,
+      refresh_token: data.session.refresh_token,
+      expires_at: data.session.expires_at,
+    })
     await syncProfile(data.user.id)
     return getAuthState()
   }
@@ -50,7 +150,13 @@ export async function login(email: string, password: string): Promise<AuthState>
   
   if (error) throw new Error(`登录失败：${error.message}`)
   
-  if (data.user) {
+  if (data.session && data.user) {
+    // 显式保存 session 到自定义存储
+    saveSession({
+      access_token: data.session.access_token,
+      refresh_token: data.session.refresh_token,
+      expires_at: data.session.expires_at,
+    })
     await syncProfile(data.user.id)
   }
   
@@ -64,6 +170,7 @@ export async function logout(): Promise<void> {
   if (!isSupabaseReady()) return
   const supabase = getSupabase()
   await supabase.auth.signOut()
+  clearSession()
 }
 
 /**
@@ -141,7 +248,9 @@ export async function isSessionValid(): Promise<boolean> {
   if (!isSupabaseReady()) return false
   const supabase = getSupabase()
   const { data } = await supabase.auth.getSession()
-  return Boolean(data.session)
+  if (data.session) return true
+  // Supabase session 没有，检查自定义存储
+  return loadSession() !== null
 }
 
 /**
@@ -150,13 +259,12 @@ export async function isSessionValid(): Promise<boolean> {
  */
 export async function refreshProfile(): Promise<AuthState> {
   if (!isSupabaseReady()) return getAuthState()
-  const supabase = getSupabase()
-  const { data: { session } } = await supabase.auth.getSession()
-  if (!session?.user) {
-    localStorage.removeItem('love-tracker:profile')
+  // 先尝试恢复 session（自定义存储 + Supabase 存储双重保障）
+  const restored = await restoreSession()
+  if (!restored) {
+    clearSession()
     return getAuthState()
   }
-  await syncProfile(session.user.id)
   return getAuthState()
 }
 
