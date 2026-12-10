@@ -88,3 +88,13 @@ export interface Message {
   content: string
   created_at: string
 }
+
+/** 日记评论（comments 表） */
+export interface Comment {
+  id: string
+  memory_id: string
+  couple_id: string
+  author_id: string
+  content: string
+  created_at: string
+}

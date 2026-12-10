@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { Heart, Lock, Users, Send, Trash2, ArrowLeft } from 'lucide-vue-next'
+import { Heart, Lock, Users, Send, Trash2, ArrowLeft, MessageSquare } from 'lucide-vue-next'
 import { getAuthState, getPartnerProfile } from '@/services/auth'
 import { createMemory, getTimeline, deleteMemory, subscribeToMemories, MOOD_OPTIONS } from '@/services/diary'
-import type { Memory, Profile } from '@/types'
+import { getComments, addComment } from '@/services/comment'
+import type { Memory, Profile, Comment } from '@/types'
 
 const router = useRouter()
 
@@ -96,6 +97,46 @@ async function remove(id: string) {
     error.value = e instanceof Error ? e.message : '删除失败'
   }
 }
+
+// ===== 评论功能 =====
+const expandedComments = ref<string | null>(null)  // 当前展开评论的 memory id
+const commentsMap = ref<Record<string, Comment[]>>({})  // memory_id -> comments
+const commentInput = ref('')
+const submittingComment = ref(false)
+
+async function toggleComments(memoryId: string) {
+  if (expandedComments.value === memoryId) {
+    expandedComments.value = null
+    return
+  }
+  expandedComments.value = memoryId
+  commentInput.value = ''
+  // 拉取评论
+  if (!commentsMap.value[memoryId]) {
+    commentsMap.value[memoryId] = await getComments(memoryId)
+  }
+}
+
+async function submitComment(memoryId: string) {
+  if (submittingComment.value) return
+  const text = commentInput.value.trim()
+  if (!text) return
+  submittingComment.value = true
+  try {
+    const cmt = await addComment(memoryId, text)
+    if (!commentsMap.value[memoryId]) commentsMap.value[memoryId] = []
+    commentsMap.value[memoryId].push(cmt)
+    commentInput.value = ''
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : '评论失败'
+  } finally {
+    submittingComment.value = false
+  }
+}
+
+function commentAuthorName(c: Comment) {
+  return c.author_id === myUserId.value ? myNickname.value : (partner.value?.nickname || 'TA')
+}
 </script>
 
 <template>
@@ -178,10 +219,52 @@ async function remove(id: string) {
           <span class="ml-auto text-xs text-text-secondary/60">{{ formatTime(m.created_at) }}</span>
         </div>
         <p class="text-text-primary whitespace-pre-wrap break-words">{{ m.content }}</p>
-        <div v-if="m.author_id === myUserId" class="flex justify-end mt-2">
-          <button class="text-text-secondary/50 hover:text-rose-deep p-1" @click="remove(m.id)">
+        <div class="flex items-center justify-between mt-2">
+          <!-- 评论按钮 -->
+          <button class="flex items-center gap-1 text-xs text-text-secondary/70 hover:text-rose-deep transition-colors"
+                  @click="toggleComments(m.id)">
+            <MessageSquare class="w-3.5 h-3.5" />
+            评论{{ commentsMap[m.id]?.length ? ` (${commentsMap[m.id].length})` : '' }}
+          </button>
+          <button v-if="m.author_id === myUserId" class="text-text-secondary/50 hover:text-rose-deep p-1" @click="remove(m.id)">
             <Trash2 class="w-4 h-4" />
           </button>
+        </div>
+
+        <!-- 评论区（展开时显示） -->
+        <div v-if="expandedComments === m.id" class="mt-3 pt-3 border-t border-border/50">
+          <!-- 评论列表 -->
+          <div v-if="commentsMap[m.id]?.length" class="space-y-2 mb-3">
+            <div v-for="c in commentsMap[m.id]" :key="c.id" class="flex items-start gap-2">
+              <div class="w-6 h-6 rounded-full bg-cream-dark flex items-center justify-center shrink-0 mt-0.5">
+                <span class="text-xs">{{ commentAuthorName(c) === myNickname ? '😊' : '🥰' }}</span>
+              </div>
+              <div class="flex-1 min-w-0">
+                <p class="text-xs text-text-secondary">{{ commentAuthorName(c) }}</p>
+                <p class="text-sm text-text-primary break-words">{{ c.content }}</p>
+              </div>
+            </div>
+          </div>
+          <p v-else class="text-xs text-text-secondary/50 mb-3">还没有评论，来说点什么吧~</p>
+
+          <!-- 发评论 -->
+          <div class="flex items-center gap-2">
+            <input
+              v-model="commentInput"
+              type="text"
+              placeholder="写评论..."
+              class="input-warm flex-1 text-sm !py-2"
+              @keyup.enter="submitComment(m.id)"
+            />
+            <button
+              class="px-3 py-2 rounded-full text-white text-xs shrink-0 disabled:opacity-50"
+              :style="{ background: 'var(--accent, #FF9FB5)' }"
+              :disabled="submittingComment || !commentInput.trim()"
+              @click="submitComment(m.id)"
+            >
+              {{ submittingComment ? '...' : '发送' }}
+            </button>
+          </div>
         </div>
       </div>
     </div>

@@ -21,7 +21,6 @@ export const supabase: SupabaseClient | null = isConfigured
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: false,
-        storageKey: 'love-tracker-auth',
       },
       realtime: {
         params: { eventsPerSecond: 10 },
