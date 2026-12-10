@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { Heart, Calendar, Settings, PenLine, Clock, LogOut, ImagePlus, X, Megaphone, MessageCircle } from 'lucide-vue-next'
+import { Heart, Calendar, Settings, PenLine, Clock, LogOut, X, Megaphone, MessageCircle } from 'lucide-vue-next'
 import { DEFAULT_BACKGROUND } from '@/config/app'
 import { getAuthState, getPartnerProfile, refreshProfile, logout } from '@/services/auth'
 import { getMyCouple, updateCouple, subscribeToCouple } from '@/services/couple'
 import { getTimeline } from '@/services/diary'
-import { uploadBackground, saveBackgroundChange, resolveBackgroundFromCouple } from '@/services/storage'
 import type { Couple, Memory, Profile } from '@/types'
 
 const router = useRouter()
@@ -15,12 +14,8 @@ const loading = ref(true)
 const couple = ref<Couple | null>(null)
 const partner = ref<Profile | null>(null)
 const memories = ref<Memory[]>([])
-const bgUrl = ref<string | null>(null)
 const showSettings = ref(false)
-const uploading = ref(false)
 const error = ref('')
-
-const fileInput = ref<HTMLInputElement | null>(null)
 
 let unsubscribeCouple: (() => void) | null = null
 
@@ -37,13 +32,6 @@ const daysTogether = computed(() => {
 })
 
 const backgroundStyle = computed(() => {
-  if (bgUrl.value) {
-    return {
-      backgroundImage: `url(${bgUrl.value})`,
-      backgroundSize: 'cover',
-      backgroundPosition: 'center',
-    }
-  }
   return { background: DEFAULT_BACKGROUND.cssGradient }
 })
 
@@ -64,13 +52,11 @@ async function loadAll() {
   }
   couple.value = await getMyCouple()
   partner.value = await getPartnerProfile()
-  bgUrl.value = resolveBackgroundFromCouple(couple.value)
   memories.value = (await getTimeline()).slice(0, 3)
 
   if (state.coupleId) {
     unsubscribeCouple = subscribeToCouple(state.coupleId, (updated) => {
       couple.value = updated
-      bgUrl.value = resolveBackgroundFromCouple(updated)
     })
   }
   loading.value = false
@@ -97,32 +83,6 @@ async function saveDate() {
   }
 }
 
-// 更换背景图
-function pickBackground() {
-  fileInput.value?.click()
-}
-async function onFilePicked(e: Event) {
-  const input = e.target as HTMLInputElement
-  const file = input.files?.[0]
-  if (!file) return
-  uploading.value = true
-  error.value = ''
-  try {
-    const fileId = await uploadBackground(file)
-    await saveBackgroundChange(fileId)
-    bgUrl.value = resolveBackgroundFromCouple({
-      ...(couple.value as Couple),
-      background_file_id: fileId,
-    })
-    showSettings.value = false
-  } catch (err) {
-    error.value = err instanceof Error ? err.message : '上传失败'
-  } finally {
-    uploading.value = false
-    input.value = ''
-  }
-}
-
 async function handleLogout() {
   await logout()
   router.push('/')
@@ -133,8 +93,6 @@ async function handleLogout() {
   <div class="min-h-screen relative overflow-hidden" :style="backgroundStyle">
     <!-- 渐变蒙层 -->
     <div class="absolute inset-0 bg-gradient-to-b from-white/10 via-transparent to-white/60 pointer-events-none" />
-
-    <input ref="fileInput" type="file" accept="image/*" class="hidden" @change="onFilePicked" />
 
     <div v-if="loading" class="relative z-10 flex items-center justify-center min-h-screen">
       <p class="text-text-secondary">加载中...</p>
@@ -268,10 +226,6 @@ async function handleLogout() {
           <h3 class="text-lg font-bold" :style="{ color: 'var(--text-primary, #3D3A45)' }">设置</h3>
           <button @click="showSettings = false"><X class="w-5 h-5 text-text-secondary" /></button>
         </div>
-        <button class="w-full flex items-center gap-3 p-4 rounded-2xl bg-cream-dark mb-3" :disabled="uploading" @click="pickBackground">
-          <ImagePlus class="w-5 h-5 text-rose-deep" />
-          <span class="text-text-primary">{{ uploading ? '上传中...' : '更换双人世界背景' }}</span>
-        </button>
         <button class="w-full flex items-center gap-3 p-4 rounded-2xl bg-cream-dark mb-3" @click="router.push('/admin')">
           <Megaphone class="w-5 h-5 text-lavender-deep" />
           <span class="text-text-primary">管理员后台</span>
