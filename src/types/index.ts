@@ -1,0 +1,63 @@
+/**
+ * 全局类型定义
+ * 换Agent时，只需要看这个文件就知道所有表结构
+ */
+
+// ==================== Supabase 数据库表结构 ====================
+
+/** 用户档案（profiles 表） */
+export interface Profile {
+  id: string              // uuid，对应 auth.users.id
+  nickname: string | null
+  avatar_url: string | null
+  partner_id: string | null   // 另一半的 profile id
+  couple_id: string | null    // 所属情侣档案 id
+  created_at: string
+  updated_at: string
+}
+
+/** 情侣档案（couples 表） */
+export interface Couple {
+  id: string
+  name: string
+  start_date: string | null      // 在一起的日期 YYYY-MM-DD
+  invite_code: string | null     // 6位邀请码
+  invite_expires_at: string | null
+  // 背景图双轨存储
+  background_file_id: string | null    // 原始 Storage file_id（变更检测用）
+  background_temp_url: string | null   // 渲染用临时链接（前端缓存）
+  background_updated_by: string | null
+  background_updated_at: string | null
+  created_at: string
+}
+
+/** 日记/记忆（memories 表） */
+export interface Memory {
+  id: string
+  couple_id: string
+  author_id: string
+  content: string
+  media_url: string[] | null
+  mood: string | null           // happy/sweet/miss/sad/...
+  visibility: 'shared' | 'private'
+  created_at: string
+}
+
+// ==================== 业务逻辑辅助类型 ====================
+
+/** 背景图设置（前端状态） */
+export interface BackgroundSettings {
+  fileId: string
+  tempUrl: string | null
+  blur: number          // 0-20px 模糊
+  opacity: number       // 0-1 透明度
+  syncToPartner: boolean // 是否同步给TA
+}
+
+/** 登录后的会话状态 */
+export interface AuthState {
+  userId: string | null
+  nickname: string | null
+  coupleId: string | null
+  isBound: boolean      // 是否已绑定情侣
+}

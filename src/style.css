@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+/* ========== 温暖治愈风主题 ========== */
+@theme {
+  /* 核心配色 */
+  --color-cream: #FFF8F3;       /* 奶油白 - 主背景 */
+  --color-cream-dark: #F5EFE8;  /* 深奶油 - 次背景 */
+  --color-rose: #FFD6E0;       /* 玫瑰粉 - 主强调 */
+  --color-rose-deep: #FF9FB5;  /* 深玫瑰 - 按钮/重点 */
+  --color-lavender: #E6D9F2;   /* 薰衣草紫 - 次强调 */
+  --color-lavender-deep: #B8A0D9; /* 深紫 - 标签 */
+  --color-mint: #D6F5E3;       /* 薄荷绿 - 正向反馈 */
+  --color-peach: #FFE4B5;      /* 软糖橙 - 点缀 */
+  
+  /* 中性色（柔和版本） */
+  --color-text-primary: #3D3A45;  /* 主文字 - 深灰紫 */
+  --color-text-secondary: #7A7585; /* 次文字 */
+  --color-border: #EDE8F1;      /* 边框 - 极淡紫灰 */
+  
+  /* 阴影（柔和治愈） */
+  --shadow-soft: 0 4px 20px rgba(230, 217, 242, 0.25);
+  --shadow-card: 0 8px 32px rgba(255, 214, 224, 0.2);
+  
+  /* 字体（圆润无衬线） */
+  --font-sans: "PingFang SC", "HarmonyOS Sans", "Microsoft YaHei", system-ui, sans-serif;
+}
+
+/* ========== 全局基础样式 ========== */
+html, body, #app {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  background-color: var(--color-cream);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* 按钮基础样式 */
+.btn-primary {
+  @apply px-6 py-3 rounded-full font-medium transition-all duration-300;
+  background-color: var(--color-rose-deep);
+  color: white;
+  box-shadow: var(--shadow-soft);
+}
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card);
+  background-color: #ff8a9f;
+}
+
+.btn-ghost {
+  @apply px-5 py-2.5 rounded-full font-medium transition-all duration-300;
+  background-color: var(--color-cream-dark);
+  color: var(--color-text-primary);
+}
+.btn-ghost:hover {
+  background-color: #F0E9E2;
+}
+
+/* 卡片基础样式 */
+.card {
+  @apply rounded-3xl p-6 transition-all duration-300;
+  background-color: white;
+  box-shadow: var(--shadow-soft);
+}
+.card:hover {
+  box-shadow: var(--shadow-card);
+}
+
+/* 输入框样式 */
+.input-warm {
+  @apply w-full px-5 py-3 rounded-2xl border-2 outline-none transition-all duration-200;
+  background-color: var(--color-cream-dark);
+  border-color: transparent;
+  color: var(--color-text-primary);
+}
+.input-warm:focus {
+  border-color: var(--color-rose);
+  background-color: white;
+}
+
+/* 圆润滚动条 */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background-color: var(--color-lavender);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--color-lavender-deep);
+}
