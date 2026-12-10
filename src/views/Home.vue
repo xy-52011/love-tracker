@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { Heart, Calendar, Settings, PenLine, Clock, LogOut, ImagePlus, X } from 'lucide-vue-next'
+import { Heart, Calendar, Settings, PenLine, Clock, LogOut, ImagePlus, X, Megaphone } from 'lucide-vue-next'
 import { DEFAULT_BACKGROUND } from '@/config/app'
 import { getAuthState, getPartnerProfile, refreshProfile, logout } from '@/services/auth'
 import { getMyCouple, updateCouple, subscribeToCouple } from '@/services/couple'
@@ -262,6 +262,10 @@ async function handleLogout() {
         <button class="w-full flex items-center gap-3 p-4 rounded-2xl bg-cream-dark mb-3" :disabled="uploading" @click="pickBackground">
           <ImagePlus class="w-5 h-5 text-rose-deep" />
           <span class="text-text-primary">{{ uploading ? '上传中...' : '更换双人世界背景' }}</span>
+        </button>
+        <button class="w-full flex items-center gap-3 p-4 rounded-2xl bg-cream-dark mb-3" @click="router.push('/admin')">
+          <Megaphone class="w-5 h-5 text-lavender-deep" />
+          <span class="text-text-primary">管理员后台</span>
         </button>
         <button class="w-full flex items-center gap-3 p-4 rounded-2xl bg-cream-dark" @click="handleLogout">
           <LogOut class="w-5 h-5 text-text-secondary" />

@@ -39,6 +39,12 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/Diary.vue'),
     meta: { title: '时间线', requiresAuth: true, requiresBind: true },
   },
+  {
+    path: '/admin',
+    name: 'Admin',
+    component: () => import('@/views/Admin.vue'),
+    meta: { title: '管理员后台', requiresAuth: true },
+  },
 ]
 
 const router = createRouter({

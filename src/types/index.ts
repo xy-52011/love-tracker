@@ -61,3 +61,21 @@ export interface AuthState {
   coupleId: string | null
   isBound: boolean      // 是否已绑定情侣
 }
+
+/** 全屏公告（announcements 表） */
+export interface Announcement {
+  id: string
+  title: string
+  content: string
+  active: boolean
+  created_at: string
+  updated_at: string
+}
+
+/** 管理员统计看板数据 */
+export interface AdminStats {
+  couples: number
+  users: number
+  memories: number
+  announcements: number
+}
