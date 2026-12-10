@@ -2,7 +2,6 @@
  * 聊天服务 — 消息发送、拉取、实时监听
  */
 import { getSupabase, isSupabaseReady } from '@/lib/supabase'
-import { getAuthState } from './auth'
 import type { Message } from '@/types'
 
 /**
@@ -12,19 +11,9 @@ export async function sendMessage(content: string): Promise<Message> {
   if (!isSupabaseReady()) throw new Error('请先配置 Supabase')
 
   const supabase = getSupabase()
-  const state = getAuthState()
-  if (!state.coupleId) throw new Error('还没有情侣空间')
-  if (!state.userId) throw new Error('请先登录')
-
-  const { data, error } = await supabase
-    .from('messages')
-    .insert({
-      couple_id: state.coupleId,
-      sender_id: state.userId,
-      content: content.trim(),
-    })
-    .select('*')
-    .single()
+  const { data, error } = await supabase.rpc('send_my_message', {
+    p_content: content.trim(),
+  })
 
   if (error) throw new Error(error.message || '发送失败')
   return data as Message
@@ -37,18 +26,10 @@ export async function getMessages(): Promise<Message[]> {
   if (!isSupabaseReady()) return []
 
   const supabase = getSupabase()
-  const state = getAuthState()
-  if (!state.coupleId) return []
-
-  const { data, error } = await supabase
-    .from('messages')
-    .select('*')
-    .eq('couple_id', state.coupleId)
-    .order('created_at', { ascending: true })
-    .limit(200)
+  const { data, error } = await supabase.rpc('get_my_messages')
 
   if (error) return []
-  return data || []
+  return (data || []) as Message[]
 }
 
 /**

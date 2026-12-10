@@ -10,7 +10,6 @@
  * - shared: 情侣双方都能读，只有 author_id 能删
  */
 import { getSupabase, isSupabaseReady } from '@/lib/supabase'
-import { getAuthState } from './auth'
 import type { Memory } from '@/types'
 
 /** 情绪标签选项（前端用） */
@@ -35,24 +34,15 @@ export async function createMemory(params: {
   if (!isSupabaseReady()) throw new Error('请先配置 Supabase')
   
   const supabase = getSupabase()
-  const state = getAuthState()
-  if (!state.coupleId) throw new Error('还没有情侣空间')
-  
-  const { data, error } = await supabase
-    .from('memories')
-    .insert({
-      couple_id: state.coupleId,
-      author_id: state.userId!,
-      content: params.content,
-      visibility: params.visibility,
-      mood: params.mood || null,
-      media_url: params.mediaUrl || null,
-    })
-    .select('*')
-    .single()
+  const { data, error } = await supabase.rpc('create_my_memory', {
+    p_content: params.content,
+    p_visibility: params.visibility,
+    p_mood: params.mood || null,
+    p_media_url: params.mediaUrl || null,
+  })
   
   if (error) throw new Error(`发布失败：${error.message}`)
-  return data
+  return data as Memory
 }
 
 /**
@@ -63,22 +53,13 @@ export async function getTimeline(): Promise<Memory[]> {
   if (!isSupabaseReady()) return []
   
   const supabase = getSupabase()
-  const state = getAuthState()
-  if (!state.coupleId) return []
-  
-  // RLS 自动过滤：private 只有 author 能读，shared 双方都能读
-  const { data, error } = await supabase
-    .from('memories')
-    .select('*')
-    .eq('couple_id', state.coupleId)
-    .order('created_at', { ascending: false })
-    .limit(100)
+  const { data, error } = await supabase.rpc('get_my_timeline')
   
   if (error) {
     console.warn('[diary] getTimeline 失败：', error.message)
     return []
   }
-  return data || []
+  return (data || []) as Memory[]
 }
 
 /**
@@ -88,19 +69,10 @@ export async function getMyPrivateDiary(): Promise<Memory[]> {
   if (!isSupabaseReady()) return []
   
   const supabase = getSupabase()
-  const state = getAuthState()
-  if (!state.coupleId) return []
-  
-  const { data, error } = await supabase
-    .from('memories')
-    .select('*')
-    .eq('couple_id', state.coupleId)
-    .eq('author_id', state.userId!)
-    .eq('visibility', 'private')
-    .order('created_at', { ascending: false })
+  const { data, error } = await supabase.rpc('get_my_private_diary')
   
   if (error) return []
-  return data || []
+  return (data || []) as Memory[]
 }
 
 /**
@@ -110,10 +82,7 @@ export async function deleteMemory(memoryId: string): Promise<void> {
   if (!isSupabaseReady()) throw new Error('请先配置 Supabase')
   
   const supabase = getSupabase()
-  const { error } = await supabase
-    .from('memories')
-    .delete()
-    .eq('id', memoryId)
+  const { error } = await supabase.rpc('delete_my_memory', { p_id: memoryId })
   
   if (error) throw new Error(`删除失败：${error.message}`)
 }

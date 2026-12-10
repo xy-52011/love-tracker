@@ -91,13 +91,10 @@ export async function updateCouple(patch: Partial<Pick<Couple, 'name' | 'start_d
   if (!isSupabaseReady()) throw new Error('请先配置 Supabase')
   
   const supabase = getSupabase()
-  const state = getAuthState()
-  if (!state.coupleId) throw new Error('还没有情侣空间')
-  
-  const { error } = await supabase
-    .from('couples')
-    .update(patch)
-    .eq('id', state.coupleId)
+  const { error } = await supabase.rpc('update_my_couple', {
+    p_name: patch.name ?? null,
+    p_start_date: patch.start_date ?? null,
+  })
   
   if (error) throw new Error(`更新失败：${error.message}`)
 }

@@ -81,15 +81,12 @@ export async function saveBackgroundChange(fileId: string): Promise<void> {
   const state = getAuthState()
   if (!state.coupleId) throw new Error('还没有情侣空间')
   
-  const { error } = await supabase
-    .from('couples')
-    .update({
-      background_file_id: fileId,
-      background_temp_url: getBackgroundTempUrl(fileId),
-      background_updated_by: state.userId,
-      background_updated_at: new Date().toISOString(),
-    })
-    .eq('id', state.coupleId)
+  const { error } = await supabase.rpc('update_my_couple', {
+    p_background_file_id: fileId,
+    p_background_temp_url: getBackgroundTempUrl(fileId),
+    p_background_updated_by: state.userId,
+    p_background_updated_at: new Date().toISOString(),
+  })
   
   if (error) throw new Error(`保存失败：${error.message}`)
 }
