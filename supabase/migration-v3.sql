@@ -27,10 +27,12 @@ drop policy if exists "announcements insert admin" on public.announcements;
 create policy "announcements insert admin" on public.announcements for insert
 with check (exists (select 1 from public.profiles where id = auth.uid() and is_admin = true));
 
-drop policy if exists "announcements update admin" on public.announcements for update
+drop policy if exists "announcements update admin" on public.announcements;
+create policy "announcements update admin" on public.announcements for update
 using (exists (select 1 from public.profiles where id = auth.uid() and is_admin = true));
 
-drop policy if exists "announcements delete admin" on public.announcements for delete
+drop policy if exists "announcements delete admin" on public.announcements;
+create policy "announcements delete admin" on public.announcements for delete
 using (exists (select 1 from public.profiles where id = auth.uid() and is_admin = true));
 
 -- ---------- 4. 管理员统计 RPC（情侣数/用户数/日记数）----------
