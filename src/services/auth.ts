@@ -77,15 +77,19 @@ async function syncProfile(userId: string): Promise<Profile | null> {
     .eq('id', userId)
     .single()
   
-  if (error) {
-    console.warn('[auth] syncProfile 失败：', error.message)
-    return null
+  if (error || !data) {
+    // profile 缺失（可能注册时 trigger 未生效），用 RPC 兜底补建
+    const { data: created, error: createErr } = await supabase.rpc('ensure_my_profile')
+    if (createErr || !created) {
+      console.warn('[auth] syncProfile 失败：', (error || createErr)?.message)
+      return null
+    }
+    localStorage.setItem('love-tracker:profile', JSON.stringify(created))
+    return created as Profile
   }
-  
+
   // 缓存到 localStorage（方便快速读取）
-  if (data) {
-    localStorage.setItem('love-tracker:profile', JSON.stringify(data))
-  }
+  localStorage.setItem('love-tracker:profile', JSON.stringify(data))
   return data
 }
 

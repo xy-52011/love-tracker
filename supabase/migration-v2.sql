@@ -150,3 +150,32 @@ exception
   when duplicate_object then null;
   when undefined_object then null;
 end $$;
+
+-- ---------- 6. 确保当前用户的 profile 存在（登录后兜底补建）----------
+create or replace function public.ensure_my_profile(p_nickname text default null)
+returns public.profiles
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_profile public.profiles;
+  v_uid uuid := auth.uid();
+  v_email text;
+  v_nick text;
+begin
+  if v_uid is null then raise exception '请先登录'; end if;
+
+  select * into v_profile from public.profiles where id = v_uid;
+
+  if v_profile.id is null then
+    select email into v_email from auth.users where id = v_uid;
+    v_nick := coalesce(nullif(trim(p_nickname), ''), split_part(coalesce(v_email, ''), '@', 1), '未命名');
+    insert into public.profiles(id, nickname)
+    values (v_uid, v_nick)
+    returning * into v_profile;
+  end if;
+
+  return v_profile;
+end;
+$$;
