@@ -95,7 +95,6 @@ async function syncProfile(userId: string): Promise<Profile | null> {
 export function getAuthState(): AuthState {
   // 先读 localStorage 缓存，保证页面初始化就能拿到状态
   const cached = localStorage.getItem('love-tracker:profile')
-  const sessionCached = localStorage.getItem('love-tracker:auth-session')
   
   const profile: Profile | null = cached ? JSON.parse(cached) : null
   const isBound = Boolean(profile?.couple_id && profile?.partner_id)
