@@ -33,10 +33,19 @@ export async function getLotteryState(): Promise<LotteryState | null> {
   return data ? { giftId: data.gift_id, drawnAt: data.drawn_at } : null
 }
 
-/** 抽奖：后端只会写入一次，重复调用返回已有记录（防刷新重置） */
-export async function drawLottery(): Promise<LotteryState> {
+/** 校验暗号：只有暗号正确才能进入转盘和抽奖（暗号只存 md5，由后端校验） */
+export async function unlockLottery(code: string): Promise<boolean> {
   const supabase = requireSupabase()
-  const { data, error } = await supabase.rpc('gift_lottery_draw', { p_gift_id: GIFT.id })
+  const { data, error } = await supabase.rpc('gift_lottery_unlock', { p_code: code })
+
+  if (error) throw new Error(error.message)
+  return data === true
+}
+
+/** 抽奖：暗号正确才会写入，后端只会写入一次，重复调用返回已有记录（防刷新重置） */
+export async function drawLottery(code: string): Promise<LotteryState> {
+  const supabase = requireSupabase()
+  const { data, error } = await supabase.rpc('gift_lottery_draw', { p_gift_id: GIFT.id, p_code: code })
 
   if (error) throw new Error(error.message)
   return { giftId: data.gift_id, drawnAt: data.drawn_at }

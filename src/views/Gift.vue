@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * 一周年礼物页：打开即全屏播放视频 → 播完淡入「开启新年礼物」→ 转盘抽奖（只有一次机会）
+ * 一周年礼物页：打开即全屏播放视频 → 播完淡入「开启新年礼物」→ 输入暗号 → 转盘抽奖（只有一次机会）
  */
 import { computed, onMounted, ref } from 'vue'
 import LotteryWheel from '@/components/gift/LotteryWheel.vue'
@@ -11,16 +11,22 @@ import {
   getLotteryState,
   prizeIndexFromDrawnAt,
   resetLottery,
+  unlockLottery,
   type LotteryState,
 } from '@/services/giftLottery'
 
-type Stage = 'video' | 'ready' | 'wheel'
+type Stage = 'video' | 'ready' | 'gate' | 'wheel'
 
 const stage = ref<Stage>('video')
 const videoRef = ref<HTMLVideoElement | null>(null)
 const needSoundTap = ref(false)
 const needManualPlay = ref(false)
 const videoError = ref('')
+
+const passcode = ref('')
+const unlockedCode = ref('')
+const gateChecking = ref(false)
+const gateError = ref('')
 
 const state = ref<LotteryState | null>(null)
 const loadingState = ref(false)
@@ -109,11 +115,47 @@ function replay() {
 
 onMounted(startPlayback)
 
-// ---------- 抽奖 ----------
+// ---------- 暗号 ----------
 async function openGift() {
-  stage.value = 'wheel'
+  stage.value = 'gate'
   videoRef.value?.pause()
-  await loadState()
+}
+
+async function submitPasscode() {
+  const code = passcode.value.trim()
+  if (!code || gateChecking.value) return
+  gateChecking.value = true
+  gateError.value = ''
+  try {
+    const ok = await unlockLottery(code)
+    if (!ok) {
+      gateError.value = '暗号不对，再想想～'
+      return
+    }
+    unlockedCode.value = code
+    stage.value = 'wheel'
+    await loadState()
+  } catch (e) {
+    gateError.value = e instanceof Error ? `暗号校验失败：${e.message}` : '暗号校验失败，请稍后再试'
+  } finally {
+    gateChecking.value = false
+  }
+}
+
+// ---------- 抽奖 ----------
+async function handleSpin() {
+  if (spinning.value || state.value) return
+  spinning.value = true
+  actionError.value = ''
+  try {
+    const drawn = await drawLottery(unlockedCode.value)
+    state.value = drawn
+    targetIndex.value = prizeIndexFromDrawnAt(drawn.drawnAt)
+    spinToken.value += 1
+  } catch (e) {
+    spinning.value = false
+    actionError.value = e instanceof Error ? e.message : '抽奖失败，请稍后重试'
+  }
 }
 
 async function loadState() {
@@ -130,21 +172,6 @@ async function loadState() {
     stateError.value = e instanceof Error ? e.message : '读取抽奖状态失败'
   } finally {
     loadingState.value = false
-  }
-}
-
-async function handleSpin() {
-  if (spinning.value || state.value) return
-  spinning.value = true
-  actionError.value = ''
-  try {
-    const drawn = await drawLottery()
-    state.value = drawn
-    targetIndex.value = prizeIndexFromDrawnAt(drawn.drawnAt)
-    spinToken.value += 1
-  } catch (e) {
-    spinning.value = false
-    actionError.value = e instanceof Error ? e.message : '抽奖失败，请稍后重试'
   }
 }
 
@@ -231,7 +258,40 @@ async function handleReset() {
       </button>
     </div>
 
-    <!-- 阶段三：转盘抽奖 -->
+    <!-- 阶段三：输入暗号 -->
+    <div
+      v-else-if="stage === 'gate'"
+      class="fade-in absolute inset-0 flex flex-col items-center justify-center px-6"
+    >
+      <div
+        class="w-full max-w-[320px] rounded-3xl bg-white/85 px-6 py-6 text-center shadow-[0_8px_28px_rgba(240,150,170,0.25)] backdrop-blur"
+      >
+        <p class="text-lg font-bold text-[#A65C6E]">🔒 输入暗号</p>
+        <p class="mt-1 text-xs text-[#BA8494]">只有知道暗号的人才能开启这份礼物</p>
+        <input
+          v-model="passcode"
+          type="text"
+          autocomplete="off"
+          autocapitalize="none"
+          autocorrect="off"
+          spellcheck="false"
+          placeholder="暗号"
+          class="mt-4 w-full rounded-full border border-[#F3C6D0] bg-white px-4 py-2 text-center text-base text-[#8A4F5E] outline-none"
+          @keyup.enter="submitPasscode"
+        />
+        <p v-if="gateError" class="mt-2 text-xs text-[#C0566F]">{{ gateError }}</p>
+        <button
+          type="button"
+          class="gift-btn mt-4 rounded-full px-8 py-3 text-base font-semibold text-white disabled:opacity-60"
+          :disabled="gateChecking || !passcode.trim()"
+          @click="submitPasscode"
+        >
+          {{ gateChecking ? '验证中…' : '确认' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- 阶段四：转盘抽奖 -->
     <div
       v-else-if="stage === 'wheel'"
       class="fade-in flex h-full w-full flex-col items-center overflow-y-auto px-5 py-8"
