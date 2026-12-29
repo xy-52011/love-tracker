@@ -344,23 +344,6 @@ SCENES = [
         "stickers": ["doodle:squiggle", "doodle:spiral", "dot", "dot", "star"],
     },
 
-    # ================= 12.19 卡片 =================
-    {
-        "type": "photo",
-        "photo": "p17.jpg",          # 手写卡片
-        "date": "12.19",
-        "tag": "卡片",
-        "caption": "dear 艺凡",
-        "sub": "12.19 · 一张写给你的卡片",
-        "colors": (CREAM, ROSE),
-        "glow": GLOW_ROSE,
-        "angle": -0.4,
-        "particles": {"heart": 0.8, "sparkle": 0.5, "dot": 0.3},
-        "tape": "rose",
-        "tilt": -2.2,
-        "stickers": ["heart", "heart", "doodle:heart", "star", "dot", "dot"],
-    },
-
     # ================= 结尾（引出抽奖） =================
     {
         "type": "ending",
