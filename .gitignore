@@ -22,3 +22,12 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Python
+__pycache__/
+
+# 一周年礼物视频素材（照片与成片只在本地处理，不上传仓库）
+tools/gift-video/photos/
+tools/gift-video/out/
+tools/gift-video/fonts/
+public/gift/

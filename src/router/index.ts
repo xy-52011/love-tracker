@@ -51,6 +51,12 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/Admin.vue'),
     meta: { title: '管理员后台', requiresAuth: true },
   },
+  {
+    path: '/gift',
+    name: 'Gift',
+    component: () => import('@/views/Gift.vue'),
+    meta: { title: '我们的这一年', requiresAuth: false },
+  },
 ]
 
 const router = createRouter({

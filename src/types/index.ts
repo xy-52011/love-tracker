@@ -125,3 +125,11 @@ export interface PartnerLocation {
   lng: number | null
   updated_at: string | null
 }
+
+/** 一周年礼物转盘上的礼物（前端配置，不存后端） */
+export interface GiftPrize {
+  key: string
+  name: string
+  emoji: string
+  note?: string
+}
