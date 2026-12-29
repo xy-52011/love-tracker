@@ -723,6 +723,11 @@ def main():
     start, end = args.range if args.range else (0.0, r.tl.total)
     out = Path(args.out) if args.out else C.VIDEO_OUT
     render_video(r, out, start, end, args.crf, args.preset)
+    if not args.out and not args.range:
+        # 完整渲染时留一份无声原片在 out/，合成音乐时用它作输入
+        C.OUT_DIR.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(out, C.SILENT_OUT)
+        print("silent master:", C.SILENT_OUT)
 
 
 if __name__ == "__main__":

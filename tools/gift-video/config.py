@@ -20,7 +20,13 @@ PHOTO_DIR = BASE_DIR / "photos"
 OUT_DIR = BASE_DIR / "out"
 PREVIEW_DIR = OUT_DIR / "preview"
 
-# 成片默认输出到前端 public/gift/，H5 页面直接引用这个文件
+# 无声原片：渲染器输出后留一份在 out/，合成音乐时用它作输入
+SILENT_OUT = OUT_DIR / "our-year-silent.mp4"
+# 高清母版：合成音乐后的成片（视频流不重新编码），本地保存 / 微信发送用
+HQ_OUT = OUT_DIR / "our-year-hq.mp4"
+
+# 线上版本输出到前端 public/gift/，H5 页面直接引用这个文件。
+# 托管平台限制单个视频文件不超过 10 MiB，所以这个文件由 mux_bgm.py 压缩后写入。
 VIDEO_OUT = BASE_DIR.parent.parent / "public" / "gift" / "our-year.mp4"
 
 # ---------- 画布（竖屏） ----------
