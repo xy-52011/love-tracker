@@ -169,7 +169,7 @@ class Timeline:
         acc = 0.0
         for s in scenes:
             self.starts.append(acc)
-            acc += s["duration"]
+            acc += s.get("duration", C.PHOTO_DURATION)
         self.total = acc
         self.count = len(scenes)
 
