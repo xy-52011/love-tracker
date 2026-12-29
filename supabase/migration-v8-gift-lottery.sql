@@ -29,7 +29,7 @@ security definer
 set search_path = public
 as $$
 begin
-  return p_code is not null and md5(lower(btrim(p_code))) = '279e5feab1f07de1435d7469257c3302';
+  return p_code is not null and md5(lower(btrim(p_code))) = '2d5597f4c768382c7c7a2dd6ede70be0';
 end;
 $$;
 
@@ -62,7 +62,7 @@ end;
 $$;
 
 -- ---------- 4. 删除抽奖记录（重新获得一次机会），需要管理码 ----------
--- 管理码明文只写在前端 .env.local 的 VITE_GIFT_ADMIN_CODE，这里只存它的 md5。
+-- 管理码明文只写在前端 .env.local 的 GIFT_ADMIN_CODE（不带 VITE_ 前缀，不会打进前端文件），这里只存它的 md5。
 -- 换管理码：把下面的 md5 值换成 select md5('新管理码'); 的结果
 create or replace function public.gift_lottery_reset(p_gift_id text, p_code text)
 returns void
