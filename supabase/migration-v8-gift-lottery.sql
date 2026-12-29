@@ -29,7 +29,7 @@ security definer
 set search_path = public
 as $$
 begin
-  return p_code is not null and md5(lower(btrim(p_code))) = '2d5597f4c768382c7c7a2dd6ede70be0';
+  return p_code is not null and md5(lower(btrim(p_code))) = '279e5feab1f07de1435d7469257c3302';
 end;
 $$;
 
