@@ -174,7 +174,7 @@ SCENES = [
         "type": "photo",
         "photo": "p06.jpg",          # 长寿面
         "date": "4.4",
-        "tag": "600 天",
+        "tag": "生日",
         "caption": "恰逢我的生日和 600 天",
         "sub": "小宝下了一碗超绝美味的长寿面",
         "colors": (PEACH, CREAM),
@@ -189,7 +189,7 @@ SCENES = [
         "type": "photo",
         "photo": "p07.jpg",          # 「600」蛋糕
         "date": "4.4",
-        "tag": "生日",
+        "tag": "600 天",
         "caption": "写着 600 的蛋糕",
         "sub": "生日和 600 天，一起庆祝",
         "colors": (ROSE, CREAM),
@@ -288,7 +288,7 @@ SCENES = [
     {
         "type": "photo",
         "photo": "p13.jpg",          # 「2」字蜡烛蛋糕
-        "date": "8.18",
+        "date": "8.19",
         "tag": "两周年",
         "caption": "我们两年啦",
         "sub": "蛋糕上的 2，是一起走过的日子",
@@ -303,7 +303,7 @@ SCENES = [
     {
         "type": "photo",
         "photo": "p14.jpg",          # 双手比心
-        "date": "8.18",
+        "date": "8.19",
         "tag": "两周年",
         "caption": "两年啦",
         "sub": "比个心，继续往下走",
