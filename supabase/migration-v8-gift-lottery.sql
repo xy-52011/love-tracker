@@ -29,7 +29,7 @@ security definer
 set search_path = public
 as $$
 begin
-  return p_code is not null and md5(lower(btrim(p_code))) = '24d512f58b11ea77d5942743150f6829';
+  return p_code is not null and md5(lower(btrim(p_code))) = '279e5feab1f07de1435d7469257c3302';
 end;
 $$;
 
@@ -71,7 +71,7 @@ security definer
 set search_path = public
 as $$
 begin
-  if p_code is null or md5(p_code) <> 'b35c0dee20b493eaf82609e934a7fe0b' then
+  if p_code is null or md5(p_code) <> '5919baeb013e60e75e0dbed4d758c924' then
     raise exception '管理码不正确';
   end if;
 
